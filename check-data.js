@@ -1,0 +1,17 @@
+const fs = require('fs');
+const s = fs.readFileSync('data.js', 'utf8');
+const b = fs.readFileSync('data.js');
+console.log('BOM:', b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF);
+const mojibake = /锟斤拷|鍒嗛挓|姣忛|闈掕|\uFFFD/.test(s);
+console.log('mojibake:', mojibake);
+const vm = require('vm');
+const ctx = {};
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync('data.js', 'utf8') + ';this.ING=ING;this.RECIPES=RECIPES;this.CATS=CATS;this.TOOLS=TOOLS;', ctx);
+const used = new Set();
+ctx.RECIPES.forEach(r => r[1].forEach(([id]) => used.add(id)));
+const names = ctx.RECIPES.map(r => r[0]);
+const dupNames = names.filter((v, i) => names.indexOf(v) !== i);
+console.log('食材:', ctx.ING.length, '| 菜谱:', ctx.RECIPES.length);
+console.log('重复菜名:', dupNames.length ? [...new Set(dupNames)].join(',') : 'none');
+console.log('未被菜谱用到的食材:', ctx.ING.filter(i => !used.has(i[0])).map(i => i[1]).join(',') || 'none');

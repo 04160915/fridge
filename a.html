@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>冰箱清空计划</title>
+<style>
+  :root{
+    --bg:#f5f4ef; --card:#ffffff; --ink:#22252a; --muted:#7b8188;
+    --line:#e4e2d9; --green:#1f8a5f; --green-soft:#e5f4ec;
+    --amber:#d9822b; --amber-soft:#fdf0e0; --red:#c9463f;
+    --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.05);
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px; line-height:1.6;
+  }
+  .wrap{max-width:1180px; margin:0 auto; padding:32px 22px 80px}
+
+  header{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:6px; flex-wrap:wrap}
+  h1{font-size:26px; margin:0; letter-spacing:.5px}
+  h1 small{font-size:13px; font-weight:400; color:var(--muted); margin-left:10px; letter-spacing:0}
+  .sub{color:var(--muted); font-size:13.5px; margin:8px 0 26px}
+
+  .panel{background:var(--card); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:20px 22px; margin-bottom:18px}
+  .panel h2{font-size:15px; margin:0 0 4px; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .panel h2 .num{width:20px;height:20px;border-radius:6px;background:var(--green);color:#fff;
+    font-size:12px;display:inline-flex;align-items:center;justify-content:center;font-weight:600;flex-shrink:0}
+  .hint{color:var(--muted); font-size:12.5px; margin:2px 0 14px; font-weight:400}
+
+  .cats{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; align-items:center}
+  .cat{border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:999px;
+    padding:5px 13px; font-size:13px; cursor:pointer; transition:.15s; font-family:inherit; position:relative}
+  .cat:hover{border-color:#bbb}
+  .cat.on{background:var(--green); border-color:var(--green); color:#fff}
+  .cat .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:1px}
+  .cat-del{position:absolute; top:-6px; right:-6px; width:17px; height:17px; line-height:15px; border-radius:50%;
+    background:#fdecea; color:#b33a32; font-size:12px; font-weight:700; text-align:center; cursor:pointer; box-shadow:0 0 0 2px #fff}
+
+  .search{border:1px solid var(--line); border-radius:10px; padding:8px 12px; font-size:13.5px; width:180px; outline:none; font-family:inherit}
+  .search:focus{border-color:var(--green)}
+
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(112px,1fr)); gap:8px}
+  .chip{
+    border:1px solid var(--line); background:#fff; border-radius:11px; padding:9px 6px;
+    font-size:13.5px; text-align:center; cursor:pointer; user-select:none;
+    transition:.12s; position:relative; line-height:1.3;
+  }
+  .chip:hover{border-color:#b9c4bd; transform:translateY(-1px)}
+  .chip.on{background:var(--green-soft); border-color:var(--green); color:#135e42; font-weight:600}
+  .chip .soon{
+    position:absolute; top:-6px; right:-5px; background:var(--amber); color:#fff;
+    font-size:10px; padding:1px 6px; border-radius:999px; display:none; font-weight:600;
+  }
+  .chip.on.exp .soon{display:block}
+  .chip.on.exp{border-color:var(--amber); background:var(--amber-soft); color:#8a4d10}
+  .chip .tick{position:absolute; top:6px; left:7px; font-size:10px; color:var(--green); display:none}
+  .chip.on .tick{display:block}
+  .chip-del{position:absolute; top:2px; right:4px; width:18px; height:18px; line-height:16px; border-radius:50%;
+    background:#fdecea; color:#b33a32; font-size:13px; font-weight:700; text-align:center; cursor:pointer; z-index:2}
+  .chip-del:hover{background:#f6c9c4}
+
+  .row{display:flex; gap:20px; flex-wrap:wrap; align-items:center; margin-top:16px; padding-top:16px; border-top:1px dashed var(--line)}
+  .field{display:flex; align-items:center; gap:8px; font-size:13.5px; color:var(--muted); flex-wrap:wrap}
+  .tool-list{display:flex; gap:8px; flex-wrap:wrap}
+  .tool{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;
+    padding:5px 12px;font-size:13px;cursor:pointer;background:#fff;user-select:none}
+  .tool.on{background:var(--green-soft);border-color:var(--green);color:#135e42;font-weight:600}
+  .tool-del{width:16px;height:16px;line-height:14px;border-radius:50%;background:#fdecea;color:#b33a32;
+    font-size:12px;font-weight:700;text-align:center;cursor:pointer;flex-shrink:0}
+
+  .btn{border:0; border-radius:11px; padding:11px 22px; font-size:14.5px; font-weight:600; cursor:pointer; transition:.15s; font-family:inherit}
+  .btn-main{background:var(--green); color:#fff; box-shadow:0 4px 14px rgba(31,138,95,.25)}
+  .btn-main:hover{background:#197a53; transform:translateY(-1px)}
+  .btn-main:disabled{background:#c6d0ca; box-shadow:none; cursor:not-allowed; transform:none}
+  .btn-ghost{background:#fff; border:1px solid var(--line); color:var(--ink)}
+  .btn-ghost:hover{border-color:#b9c4bd}
+  .btn-sm{padding:8px 16px; border-radius:10px; font-size:13.5px}
+  .actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:18px}
+  .counter{font-size:13px; color:var(--muted); margin-left:auto}
+  .counter b{color:var(--green); font-size:16px}
+  .ai-group + .ai-group{margin-top:26px; padding-top:22px; border-top:1px dashed var(--line)}
+  #planPanel h2{margin-bottom:16px}
+  .ai-head{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+  .ai-title{font-size:16px; font-weight:700}
+  .ai-batch{font-size:12.5px; color:var(--muted)}
+  .ai-legend{display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:6px 0 10px}
+  .recipe-label{font-size:12px; font-weight:600; color:var(--muted); margin:2px 0 6px}
+
+  /* 菜谱卡片 */
+  .recipes{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; margin-top:6px}
+  .recipe{border:1px solid var(--line); border-radius:14px; padding:16px; background:#fbfaf7; display:flex; flex-direction:column}
+  .recipe-head{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap}
+  .recipe-name{font-size:16.5px; font-weight:700; letter-spacing:.2px}
+  .recipe-meta{font-size:12px; color:var(--muted)}
+  .recipe-tags{display:flex; gap:6px; flex-wrap:wrap; margin:8px 0 10px}
+  .recipe-tags .tag{font-size:11px; color:var(--muted); background:#efeee7; padding:2px 8px; border-radius:999px}
+  .recipe-tags .tag.exp{background:var(--amber-soft); color:#8a4d10}
+  .ing-line{display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px}
+  .ing-tag{font-size:11.5px; padding:2px 8px; border-radius:7px; border:1px solid var(--line); background:#fff; color:var(--muted)}
+  .ing-tag.on{background:var(--green-soft); border-color:#b7dcc9; color:#135e42}
+  .ing-tag.exp{background:var(--amber-soft); border-color:#efc79b; color:#8a4d10}
+  .ing-tag.miss{background:#fdecea; border-color:#f2c4c0; color:#a3352f}
+  .recipe-use{font-size:12.5px; color:var(--muted); margin-bottom:10px}
+  .recipe-use b{color:var(--green); font-size:15px}
+  .recipe-use .lack{color:var(--red)}
+  .steps-title{font-size:12.5px; color:var(--muted); margin:2px 0 6px; font-weight:600}
+  .steps{margin:0; padding-left:20px; font-size:13.5px; color:#3d4248}
+  .steps li{margin-bottom:6px; line-height:1.55}
+  .steps li:last-child{margin-bottom:0}
+  .recipe-sources{font-size:11.5px; color:#9aa09a; margin-top:10px; line-height:1.6; word-break:break-all}
+  .recipe-sources a{color:#7b8188}
+
+  /* 自定义弹窗 */
+  .modal{position:fixed; inset:0; background:rgba(22,25,29,.55); display:none; align-items:center; justify-content:center; padding:20px; z-index:80}
+  .modal.on{display:flex}
+  .modal-box{background:#fff; border-radius:18px; width:100%; max-width:520px; max-height:88vh; overflow:auto; padding:22px;
+    box-shadow:0 24px 70px rgba(0,0,0,.25)}
+  .modal-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px}
+  .modal-head h3{margin:0; font-size:17px}
+  .modal-close{border:0; background:#f0efe9; border-radius:50%; width:30px; height:30px; font-size:20px; line-height:1; cursor:pointer; color:var(--ink)}
+  .form-row{margin-bottom:16px}
+  .form-label{font-size:13px; font-weight:600; color:var(--muted); margin-bottom:7px}
+  .text-input{width:100%; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:14px; outline:none;
+    font-family:inherit; color:var(--ink); background:#fff}
+  .text-input:focus{border-color:var(--green)}
+  .mtags{display:flex; gap:8px; flex-wrap:wrap}
+  .mtag{border:1px solid var(--line); border-radius:999px; padding:6px 13px; font-size:13px; cursor:pointer; background:#fff;
+    user-select:none; position:relative; color:var(--ink)}
+  .mtag:hover{border-color:#bbb}
+  .mtag.on{background:var(--green); border-color:var(--green); color:#fff}
+  .mtag.custom{border-style:dashed}
+  .mtag-del{position:absolute; top:-7px; right:-6px; width:16px; height:16px; line-height:14px; border-radius:50%;
+    background:#fdecea; color:#b33a32; font-size:12px; font-weight:700; text-align:center; cursor:pointer; box-shadow:0 0 0 2px #fff}
+  .check-row{display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; user-select:none}
+  .modal-actions{display:flex; gap:10px; margin-top:6px}
+  .manage{margin-top:20px; padding-top:14px; border-top:1px dashed var(--line)}
+  .manage-title{font-size:12.5px; color:var(--muted); font-weight:600; margin:0 0 8px}
+  .manage-list{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px}
+  .manage-empty{font-size:12.5px; color:#b3b8b1}
+  .manage-item{font-size:12.5px; border:1px solid var(--line); border-radius:8px; padding:4px 9px; display:flex; align-items:center; gap:6px; background:#fbfaf7}
+  .manage-item button{border:0; background:transparent; color:#b33a32; font-size:14px; cursor:pointer; padding:0; line-height:1}
+
+  .empty-state{text-align:center; color:#a9b0a8; padding:44px 10px; font-size:14px}
+  .empty-state .big{font-size:34px; margin-bottom:8px; opacity:.5}
+
+  .footnote{color:#9aa09a; font-size:12px; margin-top:26px; line-height:1.8}
+  .footnote code{background:#ecebe4; padding:1px 6px; border-radius:5px; font-size:11.5px}
+  @media(max-width:560px){ .wrap{padding:20px 14px 60px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>冰箱清空计划</h1>
+    <button class="btn btn-ghost" id="btnDemo">载入示例库存</button>
+  </header>
+  <p class="sub">勾出你冰箱里有的东西，我按「临期优先 · 少买少浪费」给你安排菜谱。</p>
+
+  <!-- 1 食材 -->
+  <section class="panel">
+    <h2><span class="num">1</span>你的冰箱里有什么？<span class="hint" style="margin:0">单击选中，再点一下标记「快坏了」</span></h2>
+    <div class="cats" id="cats"></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap">
+      <input class="search" id="search" placeholder="搜食材，如：土豆">
+      <button class="btn btn-ghost btn-sm" id="btnCustom">自定义</button>
+      <span class="hint" style="margin:0">调味料（油盐酱醋）默认为常备，不用勾</span>
+    </div>
+    <div class="grid" id="grid"></div>
+
+    <div class="row">
+      <div class="field" style="flex:1;min-width:230px">我的厨具
+        <div class="tool-list" id="tools"></div>
+        <button class="btn btn-ghost btn-sm" id="btnCustomTool">自定义</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1;min-width:230px">口味偏好
+        <div class="tool-list" id="flavors"></div>
+        <button class="btn btn-ghost btn-sm" id="btnCustomFlavor">自定义</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-main" id="btnPlan">生成菜谱</button>
+      <button class="btn btn-ghost" id="btnClear">清空</button>
+      <span class="counter">已勾 <b id="cnt">0</b> 样 · 临期 <b id="cntExp" style="color:var(--amber)">0</b> 样</span>
+    </div>
+  </section>
+
+  <!-- 2 生成菜谱 -->
+  <section class="panel" id="planPanel" style="display:none">
+    <h2><span class="num">2</span>生成菜谱</h2>
+    <div class="ai-group">
+      <div class="ai-head">
+        <div class="ai-title">临期食材优先</div>
+        <div class="ai-batch" id="aiProgressExpiring"></div>
+      </div>
+      <div class="ai-legend">食材：<span class="ing-tag exp">临期（黄色）</span><span class="ing-tag on">普通（绿色）</span><span class="ing-tag miss">缺 1 种</span></div>
+      <div class="recipes" id="aiRecipesExpiring"></div>
+      <div class="actions">
+        <button class="btn btn-ghost" id="btnAiNextExpiring">换一批</button>
+      </div>
+    </div>
+    <div class="ai-group">
+      <div class="ai-head">
+        <div class="ai-title">其他食材可用</div>
+        <div class="ai-batch" id="aiProgressOther"></div>
+      </div>
+      <div class="ai-legend">食材：<span class="ing-tag exp">临期（黄色）</span><span class="ing-tag on">普通（绿色）</span><span class="ing-tag miss">缺 1 种</span></div>
+      <div class="recipes" id="aiRecipesOther"></div>
+      <div class="actions">
+        <button class="btn btn-ghost" id="btnAiNextOther">换一批</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="modal" id="customModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3>自定义食材</h3>
+        <button class="modal-close" id="btnCloseCustom" title="关闭">×</button>
+      </div>
+      <div class="form-row">
+        <div class="form-label">食材</div>
+        <input class="text-input" id="customName" placeholder="输入食材名称，如：提拉米苏">
+      </div>
+      <div class="form-row">
+        <div class="form-label">分类</div>
+        <div class="mtags" id="customCats"></div>
+        <input class="text-input" id="customCatName" placeholder="输入自定义分类名称，如：甜品" style="display:none; margin-top:10px">
+      </div>
+      <div class="form-row">
+        <label class="check-row"><input type="checkbox" id="customCommon"> 是否添加为常用</label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-main" id="btnAddCustom">添加</button>
+        <button class="btn btn-ghost" id="btnCancelCustom">取消</button>
+      </div>
+      <div class="manage">
+        <div class="manage-title">已添加的自定义食材</div>
+        <div class="manage-list" id="customItemList"></div>
+        <div class="manage-title">自定义分类</div>
+        <div class="manage-list" id="customCatList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="optionModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="optionTitle">自定义</h3>
+        <button class="modal-close" id="btnCloseOption" title="关闭">×</button>
+      </div>
+      <div class="form-row">
+        <div class="form-label" id="optionLabel">名称</div>
+        <input class="text-input" id="optionName" placeholder="">
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-main" id="btnAddOption">添加</button>
+        <button class="btn btn-ghost" id="btnCancelOption">取消</button>
+      </div>
+      <div class="manage">
+        <div class="manage-title" id="optionListTitle">已添加</div>
+        <div class="manage-list" id="optionList"></div>
+      </div>
+    </div>
+  </div>
+
+  <p class="footnote">
+    说明：点击“生成菜谱”后，会按食材分组联网搜索并生成菜谱和教程；食材颜色与选择页一致（临期黄色、普通绿色），缺少原料最多允许 1 种。
+  </p>
+</div>
+
+<script src="data.js"></script>
+<script>
+/* ---------------- 状态 ---------------- */
+const S = {
+  sel: new Set(),        // 已选食材 id
+  exp: new Set(),        // 临期食材 id
+  cat: 'common',
+  q: '',
+  tools: new Set(['炒锅']),
+  flavors: new Set()
+};
+
+const AI = {
+  expiring: { recipes: [], batch: 0, seen: [], loading: false, error: '' },
+  other: { recipes: [], batch: 0, seen: [], loading: false, error: '' }
+};
+
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const CUSTOM_STORE_KEY = 'fridge_custom_v1';
+let CUSTOM = { cats: [], items: [] };
+const customCatIds = new Set();
+const customItemIds = new Set();
+let modalCat = null;
+let optionKind = null;
+
+function escHtml(s){
+  return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+}
+
+/* ---------------- 渲染食材 ---------------- */
+function renderCats(){
+  const box = $('#cats');
+  box.innerHTML = '';
+  const common = document.createElement('button');
+  common.className = 'cat' + (S.cat==='common'?' on':'');
+  common.textContent = '常用';
+  common.onclick = () => { S.cat='common'; renderCats(); renderGrid(); };
+  box.appendChild(common);
+  CATS.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'cat' + (S.cat===c.id?' on':'');
+    const isCustom = customCatIds.has(c.id);
+    b.innerHTML = `<span class="dot" style="background:${c.color}"></span>${escHtml(c.name)}` +
+      (isCustom ? '<span class="cat-del" title="删除自定义分类">×</span>' : '');
+    b.onclick = () => { S.cat=c.id; renderCats(); renderGrid(); };
+    if (isCustom) {
+      const del = b.querySelector('.cat-del');
+      if (del) del.onclick = (e) => { e.stopPropagation(); deleteCustomCategory(c.id); };
+    }
+    box.appendChild(b);
+  });
+}
+
+function renderGrid(){
+  const box = $('#grid');
+  box.innerHTML = '';
+  let list;
+  if (S.cat === 'common') {
+    const byId = new Map(ING.map(i => [i[0], i]));
+    list = COMMON_IDS.map(id => byId.get(id)).filter(Boolean);
+  } else {
+    list = ING.filter(([, , cat]) => cat === S.cat);
+  }
+  if (S.q) list = list.filter(([, name]) => name.includes(S.q));
+  if (!list.length){
+    box.innerHTML = '<div class="empty-state" style="grid-column:1/-1">没搜到，换个词试试</div>';
+    return;
+  }
+  list.forEach(([id, name]) => {
+    const d = document.createElement('div');
+    const isCustom = customItemIds.has(id);
+    d.className = 'chip' + (S.sel.has(id)?' on':'') + (S.exp.has(id)?' exp':'');
+    d.innerHTML = `<span class="tick">✓</span><span class="soon">临期</span>` +
+      (isCustom ? '<span class="chip-del" title="删除自定义食材">×</span>' : '') + escHtml(name);
+    d.onclick = () => {
+      if (!S.sel.has(id)) { S.sel.add(id); }
+      else if (!S.exp.has(id)) { S.exp.add(id); }
+      else { S.exp.delete(id); S.sel.delete(id); }
+      renderGrid(); renderCount();
+    };
+    if (isCustom) {
+      const del = d.querySelector('.chip-del');
+      if (del) del.onclick = (e) => { e.stopPropagation(); deleteCustomItem(id); };
+    }
+    box.appendChild(d);
+  });
+}
+
+function renderOptionChips(boxSel, names, selected, kind){
+  const box = $(boxSel);
+  box.innerHTML = '';
+  const customList = kind === 'tool' ? CUSTOM.tools : CUSTOM.flavors;
+  names.forEach(t => {
+    const isCustom = customList.includes(t);
+    const d = document.createElement('div');
+    d.className = 'tool' + (selected.has(t)?' on':'');
+    d.innerHTML = escHtml(t) + (isCustom ? `<span class="tool-del" title="删除自定义${kind === 'tool' ? '厨具' : '口味'}">×</span>` : '');
+    d.onclick = () => {
+      selected.has(t) ? selected.delete(t) : selected.add(t);
+      renderOptionChips(boxSel, names, selected, kind);
+    };
+    if (isCustom) {
+      const del = d.querySelector('.tool-del');
+      if (del) del.onclick = (e) => { e.stopPropagation(); deleteOption(kind, t); };
+    }
+    box.appendChild(d);
+  });
+}
+
+function renderTools(){
+  renderOptionChips('#tools', TOOLS, S.tools, 'tool');
+}
+
+function renderFlavors(){
+  renderOptionChips('#flavors', FLAVORS, S.flavors, 'flavor');
+}
+
+function renderCount(){
+  $('#cnt').textContent = S.sel.size;
+  $('#cntExp').textContent = S.exp.size;
+  $('#btnPlan').disabled = S.sel.size < 2;
+}
+
+/* ---------------- 自定义食材 / 分类 ---------------- */
+const CUSTOM_CAT_COLORS = ['#c06c84','#6c5b7b','#355c7d','#f67280','#2a9d8f','#e76f51','#8d6e63'];
+
+function persistCustomStore(){
+  try { localStorage.setItem(CUSTOM_STORE_KEY, JSON.stringify(CUSTOM)); } catch (e) {}
+}
+
+function initCustomStore(){
+  let data = null;
+  try {
+    const raw = localStorage.getItem(CUSTOM_STORE_KEY);
+    if (raw) data = JSON.parse(raw);
+  } catch (e) {}
+  CUSTOM = {
+    cats: data && Array.isArray(data.cats) ? data.cats : [],
+    items: data && Array.isArray(data.items) ? data.items : [],
+    tools: data && Array.isArray(data.tools) ? data.tools : [],
+    flavors: data && Array.isArray(data.flavors) ? data.flavors : []
+  };
+  CUSTOM.tools.forEach(name => { if (name && !TOOLS.includes(name)) TOOLS.push(name); });
+  CUSTOM.flavors.forEach(name => { if (name && !FLAVORS.includes(name)) FLAVORS.push(name); });
+  CUSTOM.cats.forEach(c => {
+    if (!c || !c.id || !c.name) return;
+    if (!CATS.some(x => x.id === c.id)) CATS.push({ id: c.id, name: c.name, color: c.color || '#7c8a94' });
+    customCatIds.add(c.id);
+  });
+  CUSTOM.items.forEach(it => {
+    if (!it || !it.id || !it.name || !it.cat) return;
+    if (!CATS.some(c => c.id === it.cat)) return;
+    customItemIds.add(it.id);
+    if (!ING.some(i => i[0] === it.id)) ING.push([it.id, it.name, it.cat, it.shelf || 7]);
+    if (it.common && !COMMON_IDS.includes(it.id)) COMMON_IDS.push(it.id);
+    if (!ING_MAP[it.id]) ING_MAP[it.id] = { id: it.id, name: it.name, cat: it.cat, shelf: it.shelf || 7 };
+  });
+}
+
+function removeCustomItem(id){
+  CUSTOM.items = CUSTOM.items.filter(it => it.id !== id);
+  customItemIds.delete(id);
+  const idx = ING.findIndex(i => i[0] === id);
+  if (idx >= 0) ING.splice(idx, 1);
+  const ci = COMMON_IDS.indexOf(id);
+  if (ci >= 0) COMMON_IDS.splice(ci, 1);
+  delete ING_MAP[id];
+  S.sel.delete(id);
+  S.exp.delete(id);
+}
+
+function deleteCustomItem(id){
+  if (!customItemIds.has(id)) return;
+  const it = CUSTOM.items.find(x => x.id === id);
+  if (typeof window.confirm === 'function' && !window.confirm(`删除自定义食材“${it ? it.name : ''}”吗？`)) return;
+  removeCustomItem(id);
+  persistCustomStore();
+  renderCats(); renderGrid(); renderCount();
+  if ($('#customModal').classList.contains('on')) renderCustomManagement();
+}
+
+function deleteCustomCategory(id){
+  if (!customCatIds.has(id)) return;
+  const cat = CATS.find(c => c.id === id);
+  const members = CUSTOM.items.filter(it => it.cat === id);
+  const msg = members.length
+    ? `删除自定义分类“${cat ? cat.name : ''}”及其中 ${members.length} 样食材吗？`
+    : `删除自定义分类“${cat ? cat.name : ''}”吗？`;
+  if (typeof window.confirm === 'function' && !window.confirm(msg)) return;
+  members.forEach(it => removeCustomItem(it.id));
+  CUSTOM.cats = CUSTOM.cats.filter(c => c.id !== id);
+  customCatIds.delete(id);
+  const idx = CATS.findIndex(c => c.id === id);
+  if (idx >= 0) CATS.splice(idx, 1);
+  if (modalCat === id) modalCat = null;
+  if (S.cat === id) S.cat = 'common';
+  persistCustomStore();
+  renderCats(); renderGrid(); renderCount();
+  if ($('#customModal').classList.contains('on')) {
+    renderModalCats();
+    renderCustomManagement();
+  }
+}
+
+function renderModalCats(){
+  const box = $('#customCats');
+  box.innerHTML = '';
+  const addTag = (c, isCustom) => {
+    const el = document.createElement('div');
+    el.className = 'mtag' + (modalCat === c.id ? ' on' : '');
+    el.innerHTML = escHtml(c.name) +
+      (isCustom ? '<span class="mtag-del" title="删除自定义分类">×</span>' : '');
+    el.onclick = () => {
+      modalCat = c.id;
+      renderModalCats();
+    };
+    if (isCustom) {
+      const del = el.querySelector('.mtag-del');
+      if (del) del.onclick = (e) => { e.stopPropagation(); deleteCustomCategory(c.id); };
+    }
+    box.appendChild(el);
+  };
+  CATS.filter(c => !customCatIds.has(c.id)).forEach(c => addTag(c, false));
+  CATS.filter(c => customCatIds.has(c.id)).forEach(c => addTag(c, true));
+  const customTag = document.createElement('div');
+  customTag.className = 'mtag custom' + (modalCat === '__custom__' ? ' on' : '');
+  customTag.textContent = '自定义分类';
+  customTag.onclick = () => {
+    modalCat = '__custom__';
+    renderModalCats();
+    const inp = $('#customCatName');
+    if (inp.focus) inp.focus();
+  };
+  box.appendChild(customTag);
+  const catInput = $('#customCatName');
+  catInput.style.display = modalCat === '__custom__' ? '' : 'none';
+}
+
+function renderCustomManagement(){
+  const itemsBox = $('#customItemList');
+  const catsBox = $('#customCatList');
+  itemsBox.innerHTML = '';
+  catsBox.innerHTML = '';
+  if (!CUSTOM.items.length) {
+    itemsBox.innerHTML = '<span class="manage-empty">暂无</span>';
+  } else {
+    CUSTOM.items.forEach(it => {
+      const cat = CATS.find(c => c.id === it.cat);
+      const el = document.createElement('div');
+      el.className = 'manage-item';
+      el.innerHTML = `<span>${escHtml(it.name)}${cat ? `（${escHtml(cat.name)}）` : ''}${it.common ? ' · 常用' : ''}</span>` +
+        '<button title="删除自定义食材">×</button>';
+      const btn = el.querySelector('button');
+      if (btn) btn.onclick = () => deleteCustomItem(it.id);
+      itemsBox.appendChild(el);
+    });
+  }
+  if (!CUSTOM.cats.length) {
+    catsBox.innerHTML = '<span class="manage-empty">暂无</span>';
+  } else {
+    CUSTOM.cats.forEach(c => {
+      const el = document.createElement('div');
+      el.className = 'manage-item';
+      el.innerHTML = `<span>${escHtml(c.name)}</span><button title="删除自定义分类">×</button>`;
+      const btn = el.querySelector('button');
+      if (btn) btn.onclick = () => deleteCustomCategory(c.id);
+      catsBox.appendChild(el);
+    });
+  }
+}
+
+function openCustomModal(){
+  $('#customModal').classList.add('on');
+  $('#customName').value = '';
+  $('#customCatName').value = '';
+  $('#customCommon').checked = false;
+  modalCat = null;
+  renderModalCats();
+  renderCustomManagement();
+  const inp = $('#customName');
+  if (inp.focus) inp.focus();
+}
+
+function closeCustomModal(){
+  $('#customModal').classList.remove('on');
+}
+
+function addCustomIngredient(){
+  const name = $('#customName').value.trim();
+  if (!name) { alert('请输入食材名称'); return; }
+  if (ING.some(i => i[1] === name)) { alert('已经有同名食材了'); return; }
+  if (!modalCat) { alert('请选择分类'); return; }
+
+  let catId = modalCat;
+  if (modalCat === '__custom__') {
+    const cname = $('#customCatName').value.trim();
+    if (!cname) { alert('请输入自定义分类名称'); return; }
+    const existing = CATS.find(c => c.name === cname);
+    if (existing) {
+      catId = existing.id;
+    } else {
+      catId = 'cc_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1000);
+      const cat = { id: catId, name: cname, color: CUSTOM_CAT_COLORS[CUSTOM.cats.length % CUSTOM_CAT_COLORS.length] };
+      CUSTOM.cats.push(cat);
+      customCatIds.add(catId);
+      CATS.push(cat);
+    }
+  } else if (!CATS.some(c => c.id === catId)) {
+    alert('分类不存在');
+    return;
+  }
+
+  const id = 'ci_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 1000);
+  const common = $('#customCommon').checked;
+  const item = { id, name, cat: catId, common: !!common, shelf: 7 };
+  CUSTOM.items.push(item);
+  customItemIds.add(id);
+  ING.push([id, name, catId, 7]);
+  ING_MAP[id] = { id, name, cat: catId, shelf: 7 };
+  if (common) COMMON_IDS.push(id);
+  persistCustomStore();
+
+  closeCustomModal();
+  S.q = '';
+  const search = $('#search');
+  if (search) search.value = '';
+  S.cat = common ? 'common' : catId;
+  renderCats(); renderGrid(); renderCount();
+}
+
+/* ---------------- 自定义厨具 / 口味偏好 ---------------- */
+function renderOptionList(){
+  const box = $('#optionList');
+  box.innerHTML = '';
+  if (!optionKind) return;
+  const names = optionKind === 'tool' ? CUSTOM.tools : CUSTOM.flavors;
+  if (!names.length) {
+    box.innerHTML = '<span class="manage-empty">暂无</span>';
+    return;
+  }
+  names.forEach(name => {
+    const el = document.createElement('div');
+    el.className = 'manage-item';
+    el.innerHTML = `<span>${escHtml(name)}</span><button title="删除自定义${optionKind === 'tool' ? '厨具' : '口味'}">×</button>`;
+    const btn = el.querySelector('button');
+    if (btn) btn.onclick = () => deleteOption(optionKind, name);
+    box.appendChild(el);
+  });
+}
+
+function openOptionModal(kind){
+  optionKind = kind;
+  const isTool = kind === 'tool';
+  $('#optionTitle').textContent = isTool ? '自定义厨具' : '自定义口味偏好';
+  $('#optionLabel').textContent = isTool ? '厨具名称' : '口味名称';
+  $('#optionName').placeholder = isTool ? '输入厨具名称，如：空气炸锅' : '输入口味名称，如：酸甜';
+  $('#optionListTitle').textContent = isTool ? '已添加的自定义厨具' : '已添加的自定义口味';
+  $('#optionName').value = '';
+  $('#optionModal').classList.add('on');
+  renderOptionList();
+  const inp = $('#optionName');
+  if (inp.focus) inp.focus();
+}
+
+function closeOptionModal(){
+  $('#optionModal').classList.remove('on');
+}
+
+function addOption(){
+  if (!optionKind) return;
+  const name = $('#optionName').value.trim();
+  if (!name) { alert(optionKind === 'tool' ? '请输入厨具名称' : '请输入口味名称'); return; }
+  const isTool = optionKind === 'tool';
+  const all = isTool ? TOOLS : FLAVORS;
+  if (all.includes(name)) { alert('已经有同名选项了'); return; }
+  if (isTool) {
+    CUSTOM.tools.push(name);
+    TOOLS.push(name);
+  } else {
+    CUSTOM.flavors.push(name);
+    FLAVORS.push(name);
+  }
+  persistCustomStore();
+  closeOptionModal();
+  renderTools();
+  renderFlavors();
+}
+
+function deleteOption(kind, name){
+  const isTool = kind === 'tool';
+  const customList = isTool ? CUSTOM.tools : CUSTOM.flavors;
+  if (!customList.includes(name)) return;
+  if (typeof window.confirm === 'function' && !window.confirm(`删除自定义${isTool ? '厨具' : '口味'}“${name}”吗？`)) return;
+  const ci = customList.indexOf(name);
+  if (ci >= 0) customList.splice(ci, 1);
+  const all = isTool ? TOOLS : FLAVORS;
+  const idx = all.indexOf(name);
+  if (idx >= 0) all.splice(idx, 1);
+  if (isTool) S.tools.delete(name);
+  else S.flavors.delete(name);
+  persistCustomStore();
+  if (isTool) renderTools(); else renderFlavors();
+  if ($('#optionModal').classList.contains('on')) renderOptionList();
+}
+
+/* ---------------- AI 联网生成菜谱 ---------------- */
+function getSelectedGroups(){
+  const exp = [];
+  const other = [];
+  for (const id of S.sel) {
+    const ing = ING_MAP[id];
+    if (!ing) continue;
+    (S.exp.has(id) ? exp : other).push(ing.name);
+  }
+  return { exp, other };
+}
+
+function aiGroupConfig(group){
+  return group === 'expiring'
+    ? { state: AI.expiring, recipes: $('#aiRecipesExpiring'), progress: $('#aiProgressExpiring'), button: $('#btnAiNextExpiring') }
+    : { state: AI.other, recipes: $('#aiRecipesOther'), progress: $('#aiProgressOther'), button: $('#btnAiNextOther') };
+}
+
+function renderAiGroup(group){
+  const cfg = aiGroupConfig(group);
+  const st = cfg.state;
+  const { exp, other } = getSelectedGroups();
+  const core = group === 'expiring' ? exp : other;
+
+  cfg.progress.textContent = st.loading
+    ? `第 ${Math.min(st.batch + 1, 5)}/5 批 · 生成中…`
+    : (st.batch ? `第 ${st.batch}/5 批` : '最多 5 批');
+  cfg.button.textContent = st.batch >= 5 ? '已展示 5 批' : '换一批';
+  cfg.button.disabled = st.loading || st.batch >= 5 || core.length === 0;
+
+  if (!core.length) {
+    cfg.recipes.innerHTML = `<div class="empty-state">${group === 'expiring' ? '还没有勾选临期食材' : '还没有勾选其他食材'}</div>`;
+    return;
+  }
+  if (st.loading) {
+    cfg.recipes.innerHTML = '<div class="empty-state">正在联网搜索并生成菜谱和教程…</div>';
+    return;
+  }
+  if (st.error) {
+    cfg.recipes.innerHTML = `<div class="empty-state">${escHtml(st.error)}</div>`;
+    return;
+  }
+  if (!st.recipes.length) {
+    cfg.recipes.innerHTML = '<div class="empty-state">点“生成菜谱”后，这里会展示 3 道菜谱</div>';
+    return;
+  }
+  renderAiRecipes(st.recipes, cfg.recipes);
+}
+
+function renderAiRecipes(recipes, box){
+  box.innerHTML = '';
+  const { exp } = getSelectedGroups();
+  const expNames = new Set(exp);
+  recipes.forEach(recipe => {
+    const missingSet = new Set(recipe.missing || []);
+    const chips = (recipe.ingredients || []).map(name => {
+      const missing = missingSet.has(name);
+      const expiring = !missing && expNames.has(name);
+      const cls = missing ? 'miss' : (expiring ? 'exp' : 'on');
+      return `<span class="ing-tag ${cls}">${missing ? '缺 ' : ''}${escHtml(name)}</span>`;
+    }).join('');
+    const missing = recipe.missing || [];
+    const sources = (recipe.sources || []).filter(u => /^https?:\/\//i.test(u));
+    const el = document.createElement('div');
+    el.className = 'recipe';
+    el.innerHTML = `
+      <div class="recipe-head">
+        <div class="recipe-name">${escHtml(recipe.name || '')}</div>
+      </div>
+      <div class="recipe-meta"><span class="recipe-label">厨具</span>&nbsp;${escHtml((recipe.tools || []).join(' / '))}</div>
+      <div class="recipe-label">食材</div>
+      <div class="ing-line">${chips}</div>
+      ${missing.length ? `<div class="recipe-use"><span class="lack">缺少 ${missing.length} 种原料：${missing.map(escHtml).join('、')}</span></div>` : ''}
+      <div class="steps-title">教程</div>
+      <ol class="steps">${(recipe.steps || []).map(s => `<li>${escHtml(s)}</li>`).join('')}</ol>
+      ${sources.length ? `<div class="recipe-sources">参考来源：${sources.map(u => `<a href="${escHtml(u)}" target="_blank" rel="noopener">${escHtml(u)}</a>`).join(' · ')}</div>` : ''}`;
+    box.appendChild(el);
+  });
+}
+
+async function loadAiBatch(group){
+  const state = AI[group];
+  if (state.loading || state.batch >= 5) return;
+  const { exp, other } = getSelectedGroups();
+  const core = group === 'expiring' ? exp : other;
+  if (!core.length) {
+    state.error = group === 'expiring' ? '还没有勾选临期食材' : '还没有勾选其他食材';
+    renderAiGroup(group);
+    return;
+  }
+  const tools = [...S.tools];
+  if (!tools.length) {
+    state.error = '请至少选择一种厨具';
+    renderAiGroup(group);
+    return;
+  }
+
+  state.loading = true;
+  state.error = '';
+  renderAiGroup(group);
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        group,
+        expiring: exp,
+        other,
+        tools,
+        flavors: [...S.flavors],
+        exclude: state.seen,
+        batch: state.batch + 1
+      })
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error((data && data.error) || `生成失败（${res.status}）`);
+    if (!data || !Array.isArray(data.recipes) || data.recipes.length !== 3) throw new Error('AI 返回的菜谱数量不是 3 道');
+    state.recipes = data.recipes;
+    state.batch += 1;
+    state.seen = state.seen.concat(data.recipes.map(r => r.name));
+  } catch (err) {
+    state.error = (err && err.name === 'TypeError')
+      ? '无法连接本地服务，请先运行 node serve.js 并检查 API 配置'
+      : ((err && err.message) || '生成失败');
+  } finally {
+    state.loading = false;
+    renderAiGroup(group);
+  }
+}
+
+async function generateAiRecipes(){
+  if (!S.tools.size) { alert('请至少选择一种厨具'); return; }
+  const { exp, other } = getSelectedGroups();
+  if (!exp.length && !other.length) { alert('请先选择食材'); return; }
+
+  AI.expiring = { recipes: [], batch: 0, seen: [], loading: false, error: '' };
+  AI.other = { recipes: [], batch: 0, seen: [], loading: false, error: '' };
+  $('#planPanel').style.display = '';
+  renderAiGroup('expiring');
+  renderAiGroup('other');
+  $('#planPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  const jobs = [];
+  if (exp.length) jobs.push(loadAiBatch('expiring'));
+  if (other.length) jobs.push(loadAiBatch('other'));
+  await Promise.all(jobs);
+}
+
+/* ---------------- 示例 ---------------- */
+function loadDemo(){
+  ['tomato','egg','potato','pepper','onion','garlic','bokchoy','pork','rice','noodle','scallion','tofu','carrot']
+    .forEach(id => S.sel.add(id));
+  ['bokchoy','tomato','tofu'].forEach(id => S.exp.add(id));
+  S.tools = new Set(['煮锅','炒锅','电饭煲']);
+  renderGrid(); renderTools(); renderCount();
+}
+
+/* ---------------- 事件 ---------------- */
+$('#search').addEventListener('input', e => { S.q = e.target.value.trim(); renderGrid(); });
+$('#btnPlan').onclick = generateAiRecipes;
+$('#btnAiNextExpiring').onclick = () => loadAiBatch('expiring');
+$('#btnAiNextOther').onclick = () => loadAiBatch('other');
+$('#btnDemo').onclick = loadDemo;
+$('#btnClear').onclick = () => { S.sel.clear(); S.exp.clear(); renderGrid(); renderCount(); };
+$('#btnCustom').onclick = openCustomModal;
+$('#btnCloseCustom').onclick = closeCustomModal;
+$('#btnCancelCustom').onclick = closeCustomModal;
+$('#btnAddCustom').onclick = addCustomIngredient;
+$('#customModal').onclick = e => { if (e.target === $('#customModal')) closeCustomModal(); };
+$('#btnCustomTool').onclick = () => openOptionModal('tool');
+$('#btnCustomFlavor').onclick = () => openOptionModal('flavor');
+$('#btnCloseOption').onclick = closeOptionModal;
+$('#btnCancelOption').onclick = closeOptionModal;
+$('#btnAddOption').onclick = addOption;
+$('#optionModal').onclick = e => { if (e.target === $('#optionModal')) closeOptionModal(); };
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeCustomModal();
+    closeOptionModal();
+  }
+});
+
+initCustomStore();
+renderCats(); renderGrid(); renderTools(); renderFlavors(); renderCount();
+window.__test = {
+  get S(){ return S; }, get AI(){ return AI; }, generateAiRecipes, loadAiBatch, renderAiGroup, renderAiRecipes,
+  getSelectedGroups, loadDemo,
+  get custom(){ return CUSTOM; }, openCustomModal, addCustomIngredient, deleteCustomItem, deleteCustomCategory,
+  get modalCat(){ return modalCat; }, set modalCat(v){ modalCat = v; }, renderModalCats, renderCustomManagement,
+  renderGrid, renderCats, renderTools, renderFlavors, openOptionModal, addOption, deleteOption,
+  get optionKind(){ return optionKind; }, set optionKind(v){ optionKind = v; }
+};
+</script>
+</body>
+</html>

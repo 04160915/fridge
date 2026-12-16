@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>冰箱清空计划 · 两个原型</title>
+<style>
+  :root{--bg:#f6f5f0;--ink:#22252a;--muted:#7b8188;--line:#e4e2d9;--green:#1f8a5f;--coral:#e06b4d}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    display:flex;align-items:center;justify-content:center;padding:28px;line-height:1.65}
+  .box{max-width:760px;width:100%}
+  h1{font-size:27px;margin:0 0 6px;letter-spacing:.5px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:26px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  a.card{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid var(--line);
+    border-radius:18px;padding:24px 22px;transition:.18s;box-shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px rgba(0,0,0,.04)}
+  a.card:hover{transform:translateY(-3px);box-shadow:0 16px 40px rgba(0,0,0,.08);border-color:#cfd6d0}
+  .tag{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:999px;margin-bottom:12px;font-weight:600}
+  .tag.a{background:#e5f4ec;color:#135e42}
+  .tag.b{background:#fdf0e0;color:#8a4d10}
+  h2{font-size:18px;margin:0 0 6px}
+  p{font-size:13.5px;color:var(--muted);margin:0 0 14px}
+  .go{font-size:13px;font-weight:600;color:var(--ink)}
+  .note{margin-top:24px;font-size:12.5px;color:#9aa09a;line-height:1.9}
+  @media(max-width:620px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <div class="box">
+    <h1>冰箱清空计划</h1>
+    <p class="sub">同一个想法的两个方向，点开就能玩。数据都在本地，不用联网。</p>
+    <div class="two">
+      <a class="card" href="a.html">
+        <span class="tag a">实用向</span>
+        <h2>生成菜谱</h2>
+        <p>勾出冰箱里的东西，选好厨具，直接看能做什么菜。</p>
+        <div class="go">生成菜谱 →</div>
+      </a>
+      <a class="card" href="b.html">
+        <span class="tag b">娱乐向</span>
+        <h2>7 天挑战</h2>
+        <p>每天三选一，清得越多分越高，别让食材烂在冰箱里。</p>
+        <div class="go">开始挑战 →</div>
+      </a>
+    </div>
+    <div class="note">
+      菜谱库：185 样食材 · 157 道家常菜，全部固定数据，不会凭空编食材。<br>
+      A 版是后续继续迭代的实用版。
+    </div>
+  </div>
+</body>
+</html>

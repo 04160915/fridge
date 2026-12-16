@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/a.html" }
+  ],
+  "functions": {
+    "api/generate.js": { "maxDuration": 120 }
+  }
+}
